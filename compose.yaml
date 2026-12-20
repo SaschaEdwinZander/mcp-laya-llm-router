@@ -1,0 +1,58 @@
+services:
+  laya-engine:
+    build:
+      context: .
+      dockerfile: docker/laya-engine.Dockerfile
+    image: laya-engine:local
+    restart: unless-stopped
+    environment:
+      HF_HOME: /home/laya/.cache/huggingface
+      LAYA_HOST: 0.0.0.0
+      LAYA_PORT: 8000
+      LAYA_DEVICE: ${LAYA_DEVICE:-cpu}
+      LAYA_MODELS: ${LAYA_MODELS:-multilingual}
+      LAYA_DEFAULT_MODEL: ${LAYA_DEFAULT_MODEL:-multilingual}
+      LAYA_MODEL: ${LAYA_MODEL:-multilingual}
+      LAYA_PRELOAD: ${LAYA_PRELOAD:-1}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    volumes:
+      - laya-model-cache:/home/laya/.cache/huggingface
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, sys, urllib.request; d = json.loads(urllib.request.urlopen('http://localhost:8000/health', timeout=5).read()); ok = isinstance(d, dict) and str(d.get('status', '')).lower() == 'ok' and ('loaded' not in d or bool(d.get('loaded'))); sys.exit(0 if ok else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  laya-mcp:
+    build:
+      context: .
+      dockerfile: docker/laya-mcp.Dockerfile
+    image: laya-mcp:local
+    depends_on:
+      laya-engine:
+        condition: service_healthy
+    stdin_open: true
+    tty: false
+    restart: "no"
+    environment:
+      ROUTING_CONFIG_PATH: /config/routing.yaml
+      SKILLS_DIR: /skills
+      LAYA_ENGINE_URL: ${LAYA_ENGINE_URL:-http://laya-engine:8000}
+      LAYA_ENGINE_TIMEOUT_SECONDS: ${LAYA_ENGINE_TIMEOUT_SECONDS:-10.0}
+      MCP_TRANSPORT: ${MCP_TRANSPORT:-stdio}
+      MCP_HOST: ${MCP_HOST:-0.0.0.0}
+      MCP_PORT: ${MCP_PORT:-8080}
+      MCP_API_KEY: ${MCP_API_KEY:-}
+    volumes:
+      - ./config/routing.yaml:/config/routing.yaml:ro,z
+      # Skills are baked into the image at /skills by default.
+      # Uncomment to override or add skills from the host without rebuilding:
+      # - ./skills:/skills:ro,z
+    ports:
+      - "${MCP_BIND_HOST:-127.0.0.1}:${MCP_PORT:-8080}:${MCP_PORT:-8080}"
+
+volumes:
+  laya-model-cache:

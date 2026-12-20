@@ -1,0 +1,278 @@
+version: 1
+prompts:
+  # ---------------------------------------------------------------------------
+  # Trivial tasks (fast / low)
+  # ---------------------------------------------------------------------------
+  - id: trivial_en_json_format
+    description: "English trivial task: pretty-print and sort keys of a tiny JSON object"
+    prompt: |
+      Format this JSON object with 2-space indentation and sort the keys alphabetically:
+      {"z":1,"a":true,"m":"hello"}
+    expected_tiers: ["fast"]
+    expected_efforts: ["low"]
+
+  - id: trivial_de_commit_message
+    description: "German trivial task: write a short Conventional Commit message for a typo fix"
+    prompt: |
+      Formuliere eine kurze, praegnante Conventional-Commit-Nachricht auf Englisch fuer das
+      Beheben eines Tippfehlers in der README.md ("recieve" -> "receive").
+    expected_tiers: ["fast"]
+    expected_efforts: ["low"]
+
+  - id: trivial_code_rename_var
+    description: "Mixed English + Python snippet: rename a single local variable"
+    prompt: |
+      Rename the local variable `tmp` to `total_cents` in this Python function without changing behavior:
+
+      ```python
+      def sum_prices(items: list[int]) -> int:
+          tmp = 0
+          for price in items:
+              tmp += price
+          return tmp
+      ```
+    expected_tiers: ["fast"]
+    expected_efforts: ["low"]
+
+  - id: trivial_de_date_oneliner
+    description: "German trivial coding task with cost budget bias: convert ISO date string"
+    prompt: |
+      Schreibe eine einfache Python-Funktion, die ein Datum im Format "YYYY-MM-DD"
+      in "DD.MM.YYYY" umwandelt.
+    budget_bias: "cost"
+    expected_tiers: ["fast"]
+    expected_efforts: ["low"]
+
+  # ---------------------------------------------------------------------------
+  # Moderate tasks (balanced / medium)
+  # ---------------------------------------------------------------------------
+  - id: moderate_en_pytest_unit_tests
+    description: "English + Python code: write unit tests covering edge cases for an invoice helper"
+    prompt: |
+      Write a clean pytest test suite for the following function, covering empty inputs,
+      discounts, rounding edge cases, and invalid negative quantities:
+
+      ```python
+      from decimal import Decimal, ROUND_HALF_UP
+
+      def calculate_invoice_total(lines: list[tuple[Decimal, int]], discount_pct: Decimal = Decimal("0")) -> Decimal:
+          if discount_pct < 0 or discount_pct > 100:
+              raise ValueError("discount_pct must be between 0 and 100")
+          subtotal = Decimal("0")
+          for unit_price, qty in lines:
+              if unit_price < 0 or qty < 0:
+                  raise ValueError("negative values not allowed")
+              subtotal += unit_price * qty
+          discounted = subtotal * (Decimal("100") - discount_pct) / Decimal("100")
+          return discounted.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+      ```
+    expected_tiers: ["balanced"]
+    expected_efforts: ["medium"]
+
+  - id: moderate_de_sql_aggregation
+    description: "German + SQL: extend PostgreSQL query with monthly aggregation and index advice"
+    prompt: |
+      Erweitere die folgende PostgreSQL-Abfrage so, dass pro Monat und Land sowohl der
+      Gesamtumsatz als auch die Anzahl aktiver Kunden (mit COALESCE fuer Monate ohne
+      Umsatz) berechnet wird. Erklaere ausserdem, welcher zusammengesetzte Index die
+      Abfrage beschleunigt:
+
+      ```sql
+      SELECT country, SUM(amount_cents)
+      FROM invoices
+      WHERE status = 'paid' AND paid_at >= NOW() - INTERVAL '12 months'
+      GROUP BY country;
+      ```
+    expected_tiers: ["balanced"]
+    expected_efforts: ["medium", "high"]
+
+  - id: moderate_code_stacktrace_fix
+    description: "English + Python traceback: diagnose and fix a Pydantic v2 validation error"
+    prompt: |
+      Diagnose the root cause of this FastAPI/Pydantic v2 error and provide the corrected model code:
+
+      ```text
+      Traceback (most recent call last):
+        File "/app/api/orders.py", line 42, in create_order
+          payload = OrderCreate.model_validate(raw)
+        File "/venv/lib/python3.11/site-packages/pydantic/main.py", line 551, in model_validate
+          return cls.__pydantic_validator__.validate_python(obj)
+      pydantic_core._pydantic_core.ValidationError: 1 validation error for OrderCreate
+      items.0.unit_price
+        Input should be a valid Decimal [type=decimal_parsing, input_value='12,50', input_type=str]
+      ```
+
+      Incoming webhook payloads from German partners occasionally send comma-formatted decimal strings.
+    expected_tiers: ["balanced"]
+    expected_efforts: ["medium"]
+
+  - id: moderate_de_refactor_cli
+    description: "German moderate refactoring task with context hints"
+    prompt: |
+      Refaktoriere ein bestehendes 120-Zeilen-Python-CLI-Skript fuer CSV-Importe, sodass
+      Optionen sowohl ueber `argparse` als auch ueber Umgebungsvariablen gesetzt werden koennen,
+      Fehler sauber mit Exit-Code != 0 auf stderr gemeldet werden und ein `--dry-run`-Flag
+      unterstuetzt wird.
+    context_hints:
+      file_count: 2
+    expected_tiers: ["balanced"]
+    expected_efforts: ["medium"]
+
+  - id: moderate_mixed_dockerfile_opt
+    description: "Mixed German/English + Dockerfile: optimize multi-stage build and layer caching"
+    prompt: |
+      Optimiere dieses Dockerfile fuer besseren Build-Cache, kleinere Image-Groesse und
+      Ausfuehrung als Non-Root-User:
+
+      ```dockerfile
+      FROM python:3.11
+      WORKDIR /app
+      COPY . .
+      RUN pip install -r requirements.txt
+      CMD ["python", "app.py"]
+      ```
+    budget_bias: "balanced"
+    expected_tiers: ["fast", "balanced"]
+    expected_efforts: ["medium"]
+
+  # ---------------------------------------------------------------------------
+  # Complex tasks (balanced/high or frontier/high)
+  # ---------------------------------------------------------------------------
+  - id: complex_en_distributed_idempotency
+    description: "English complex architecture: idempotent webhook ingestion with transactional outbox"
+    prompt: |
+      Design an idempotent webhook ingestion and event dispatch pipeline using PostgreSQL's
+      transactional outbox pattern. Cover deduplication key storage and TTL cleanup, worker
+      lease claiming with `SELECT ... FOR UPDATE SKIP LOCKED`, exponential backoff with jitter,
+      poison-pill dead-letter handling, and safe replay across horizontally scaled replicas.
+    context_hints:
+      file_count: 8
+    expected_tiers: ["balanced", "frontier"]
+    expected_efforts: ["high"]
+
+  - id: complex_de_zero_downtime_migration
+    description: "German complex DB engineering: zero-downtime expand-and-contract migration"
+    prompt: |
+      Plane eine Zero-Downtime-Datenbankmigration (Expand-and-Contract) fuer eine PostgreSQL-Tabelle
+      `orders` mit 400 Millionen Zeilen. Die Spalte `shipping_address_json` soll in eine
+      normalisierte Tabelle `order_addresses` ueberfuehrt und ueber einen neuen Foreign Key
+      verknuepft werden, ohne lange Table-Locks zu erzeugen. Beschreibe Backfill-Batching,
+      Dual-Write-Phase, Validierung der Datenkonsistenz und den Rollback-Plan fuer jeden Schritt.
+    expected_tiers: ["balanced", "frontier"]
+    expected_efforts: ["high"]
+
+  - id: complex_code_perf_regression
+    description: "Mixed English + profiling trace: diagnose p99 latency spike and pool exhaustion"
+    prompt: |
+      Our checkout service p99 latency jumped from 85ms to 2.4s during peak traffic after
+      deploying a new loyalty-points check. Here is an excerpt from the OpenTelemetry trace
+      and SQLAlchemy pool metrics:
+
+      ```text
+      [2026-03-14T18:02:11Z] WARN pool.checkedout=30 pool.size=30 pool.overflow=10 wait_ms=1840
+      span checkout.apply_loyalty duration=1910ms
+        ├─ sql SELECT * FROM customer_tiers WHERE customer_id=$1 (1.2ms)
+        ├─ loop(47 cart items): sql SELECT * FROM promo_rules WHERE sku=$1 (18ms x 47)
+        └─ http POST https://loyalty-partner.internal/quote timeout=1500ms (retried x2 inside DB tx)
+      ```
+
+      Identify all compounding bottlenecks, explain why the connection pool saturates, and
+      propose a concrete refactoring plan with transaction boundary changes and load-test criteria.
+    expected_tiers: ["balanced", "frontier"]
+    expected_efforts: ["high"]
+
+  - id: complex_de_multimodule_refactor
+    description: "German complex refactoring with quality budget bias and multi-file context"
+    prompt: |
+      Entwirf das schrittweise Refactoring einer gewachsenen FastAPI-Anwendung (15 Dateien,
+      gemischte DB-Sessions direkt in den Route-Handlern) in eine saubere Architektur mit
+      Repository-Schicht, expliziter Dependency Injection und klar getrennten Pydantic-Schemas,
+      ohne bestehende OpenAPI-Vertraege oder Laufzeitverhalten zu brechen.
+    budget_bias: "quality"
+    context_hints:
+      file_count: 15
+    expected_tiers: ["balanced", "frontier"]
+    expected_efforts: ["high", "max"]
+
+  # ---------------------------------------------------------------------------
+  # Critical / Security / Concurrency / Ambiguous tasks (frontier / high or max)
+  # ---------------------------------------------------------------------------
+  - id: critical_en_security_auth_audit
+    description: "English critical security audit: OAuth2/JWT middleware and webhook verifier"
+    prompt: |
+      Perform a thorough security audit of our production authentication middleware before an
+      external penetration test. Inspect for JWT algorithm confusion (`none` / RS256-to-HS256),
+      missing `aud`/`iss` validation, timing side-channels in HMAC webhook signature verification,
+      and SSRF/open-redirect vectors in the OAuth2 callback handler:
+
+      ```python
+      def verify_token(token: str, public_key: str) -> dict:
+          header = jwt.get_unverified_header(token)
+          alg = header.get("alg", "HS256")
+          return jwt.decode(token, public_key, algorithms=[alg], options={"verify_aud": False})
+
+      def verify_webhook(body: bytes, sig: str, secret: bytes) -> bool:
+          expected = hmac.new(secret, body, hashlib.sha256).hexdigest()
+          return expected == sig
+      ```
+
+      Provide severity-ranked findings, exploit scenarios, and hardened replacement code.
+    expected_tiers: ["frontier"]
+    expected_efforts: ["high", "max"]
+
+  - id: critical_mixed_concurrency_deadlock
+    description: "Mixed German/English + production logs: distributed ledger deadlock and data race"
+    prompt: |
+      Analysiere diesen sporadisch auftretenden Deadlock und eine potenzielle Double-Spend-Race-Condition
+      in unserem verteilten Payment-Ledger-Worker (Python asyncio + PostgreSQL SERIALIZABLE + Redis Lock):
+
+      ```text
+      2026-03-14T02:14:09.112Z ERROR worker-3 psycopg.errors.DeadlockDetected: deadlock detected
+      DETAIL: Process 4182 waits for ShareLock on transaction 9928410; blocked by process 4190.
+      Process 4190 waits for ShareLock on transaction 9928408; blocked by process 4182.
+      CONTEXT: while updating tuple (142,19) in relation "ledger_accounts"
+      2026-03-14T02:14:14.205Z WARN worker-7 redis_lock expired after 5000ms while commit still in-flight;
+      worker-9 acquired lock for account_id=acc_8831 and processed transfer tx_9912 twice
+      ```
+
+      Erklaere exakt, warum der Redis-Lock hier keine Safety-Garantie bietet, warum der
+      Deadlock entsteht, und entwirf eine formal korrekte Loesung (Lock-Ordering, Fencing Tokens
+      bzw. reine DB-Invariants mit Idempotency-Keys).
+    expected_tiers: ["frontier"]
+    expected_efforts: ["high", "max"]
+
+  - id: critical_de_incident_reconciliation
+    description: "German critical production incident: double-billing data corruption recovery"
+    prompt: |
+      KRITISCHER PRODUKTIONSVORFALL: Durch einen Bug im Retry-Handler wurden zwischen 08:15
+      und 09:40 UTC bei ca. 12.000 Kundenkonten doppelte Abrechnungsbuchungen erzeugt und
+      teilweise bereits an den Payment-Provider uebermittelt.
+      Entwirf ein vollstaendiges, idempotentes Reconciliation- und Bereinigungsverfahren:
+      1. Sofortige Eindaemmung ohne laufende regulaere Zahlungen zu verlieren
+      2. Deterministische Identifikation betroffener Buchungen vs. legitimer Mehrfachkaeufe
+      3. Dry-Run-Verifikation, unveraenderlicher Audit-Trail und Kompensationsbuchungen
+      4. Sicherung gegen Race Conditions waehrend der Bereinigung.
+    budget_bias: "quality"
+    expected_tiers: ["frontier"]
+    expected_efforts: ["high", "max"]
+
+  - id: critical_de_ambiguous_high_stakes
+    description: "German high-stakes ambiguous request requiring careful clarification and escalation"
+    prompt: |
+      Unser System skaliert nicht mehr richtig und manchmal gehen Daten verloren, besonders
+      wenn das neue Partner-Backend langsam ist oder neu startet. Mach das bitte bis zum
+      Go-Live naechste Woche zukunftssicher, fehlertolerant und revisionssicher.
+    expected_tiers: ["frontier"]
+    expected_efforts: ["high", "max"]
+
+  - id: critical_en_crypto_key_rotation
+    description: "English critical cryptography design: zero-downtime envelope key rotation"
+    prompt: |
+      Design a zero-downtime envelope encryption key rotation protocol for a multi-tenant SaaS
+      platform using KMS master keys (KEKs) and per-tenant data encryption keys (DEKs). Specify
+      authenticated encryption metadata format (AEAD + AAD binding to tenant_id and key_version),
+      dual-read/single-write rollout, partial KMS/HSM outage behavior, re-encryption worker
+      verification invariants, and cryptographic guarantees against nonce reuse or key leakage
+      in logs and point-in-time database backups.
+    expected_tiers: ["frontier"]
+    expected_efforts: ["high", "max"]

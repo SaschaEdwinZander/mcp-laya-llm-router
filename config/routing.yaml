@@ -1,0 +1,130 @@
+# Laya LLM Model & Effort Router Configuration
+# Governs Routing Signals, deterministic Routing Policy, truncation, Escalation,
+# and optional named Model Catalog profiles.
+
+engine:
+  model: multilingual
+
+tiers:
+  - fast
+  - balanced
+  - frontier
+
+efforts:
+  - low
+  - medium
+  - high
+  - max
+
+signals:
+  complexity:
+    type: score
+    instructions: "Evaluate the overall engineering and structural complexity of this task (scope, components, integration effort)."
+    criteria:
+      - "Trivial single-step lookup, typo fix, simple formatting, or basic factual question"
+      - "Straightforward single-file code change, routine helper function, or concise explanation"
+      - "Multi-file feature implementation, refactoring, or debugging across multiple components"
+      - "Large-scale architectural design, distributed system work, or complex cross-cutting change"
+
+  reasoning_depth:
+    type: score
+    instructions: "Evaluate the depth of multi-step logical reasoning, algorithmic thinking, or root-cause analysis required."
+    criteria:
+      - "Direct recall or mechanical transformation requiring minimal reasoning"
+      - "Standard analytical or coding reasoning following well-known patterns"
+      - "Deep multi-step deduction, subtle bug root-cause diagnosis, or design trade-off analysis"
+      - "Intricate concurrency, algorithmic proof, formal verification, or novel problem solving"
+
+  failure_risk:
+    type: score
+    instructions: "Evaluate the blast radius, security or data-loss impact, and cost of a subtle mistake in this task."
+    criteria:
+      - "Negligible risk; informational, cosmetic, or trivially reversible"
+      - "Low-to-moderate risk; localized logic bug easily caught by routine tests"
+      - "High risk; affects production reliability, schema migrations, billing, or public contracts"
+      - "Critical risk; authentication, security, cryptography, concurrency races, or irreversible data loss"
+
+  ambiguity:
+    type: score
+    instructions: "Evaluate how underspecified, open-ended, or ambiguous this request is."
+    criteria:
+      - "Fully specified and unambiguous with a clear target outcome"
+      - "Mostly clear with minor standard assumptions"
+      - "Moderately ambiguous; requires interpreting intent or weighing multiple valid approaches"
+      - "Highly underspecified, contradictory, or open-ended requiring careful disambiguation"
+
+truncation:
+  max_chars: 6000
+  head_chars: 3500
+  tail_chars: 2450
+  marker: "\n\n[... TRUNCATED ...]\n\n"
+
+policy:
+  tier_weights:
+    complexity: 0.35
+    reasoning_depth: 0.30
+    failure_risk: 0.25
+    ambiguity: 0.10
+
+  effort_weights:
+    complexity: 0.20
+    reasoning_depth: 0.40
+    failure_risk: 0.20
+    ambiguity: 0.20
+
+  tier_thresholds:
+    balanced: 0.47
+    frontier: 0.62
+
+  effort_thresholds:
+    medium: 0.465
+    high: 0.55
+    max: 0.75
+
+  critical_risk_override:
+    failure_risk_min: 0.50
+    min_tier: frontier
+    min_effort: high
+
+  budget_bias_offsets:
+    cost:
+      tier_offset: -0.10
+      effort_offset: -0.10
+    balanced:
+      tier_offset: 0.0
+      effort_offset: 0.0
+    quality:
+      tier_offset: 0.10
+      effort_offset: 0.10
+
+  context_hints:
+    long_prompt_chars_threshold: 4000
+    long_prompt_boost: 0.08
+    very_long_prompt_chars_threshold: 12000
+    very_long_prompt_boost: 0.15
+    many_files_threshold: 5
+    many_files_boost: 0.10
+    high_turns_threshold: 10
+    high_turns_boost: 0.06
+    uses_tools_boost: 0.04
+
+escalation:
+  confidence_threshold: 0.20
+  low_confidence_tier_bump: 1
+  low_confidence_effort_bump: 1
+  engine_failure_tier: frontier
+  engine_failure_effort: high
+
+profiles:
+  anthropic:
+    fast: claude-haiku-5-5
+    balanced: claude-sonnet-5-5
+    frontier: claude-opus-5-5
+  openai:
+    fast: gpt-6-luna
+    balanced: gpt-6.2-sol
+    frontier: gpt-6.3-astra
+  gemini:
+    fast: gemini-4-hydrogen
+    balanced: gemini-4-neon
+    frontier: gemini-4-carbon
