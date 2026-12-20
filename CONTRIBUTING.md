@@ -29,7 +29,8 @@ pre-commit install
    pytest --cov
    ```
 4. **Keep docs in sync**: Any new or changed MCP tool or environment variable must be reflected in [README.md](README.md) and [.env.example](.env.example) (enforced by `tests/test_docs_sync.py`).
-5. **Run evals when changing routing thresholds** (requires a running `laya-engine`):
+5. **Use Conventional Commits**: Prefix commits with `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `ci:`, or `chore:` so [git-cliff](cliff.toml) can generate release changelogs automatically (`git-cliff -o CHANGELOG.md`).
+6. **Run evals when changing routing thresholds** (requires a running `laya-engine`):
    ```bash
    python evals/run_eval.py --engine-url http://localhost:8000
    ```
