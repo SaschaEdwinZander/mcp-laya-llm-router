@@ -45,8 +45,10 @@ The stack is split into two Docker Compose services (see [ADR 0001](docs/adr/000
 
 ## Prerequisites
 
-- Docker Engine with Docker Compose v2 (`docker compose`)
+- Docker Engine with Docker Compose v2 (`docker compose`) — or Podman Compose on Linux
 - CPU-only Linux host (~2–3 GB RAM for `laya-multilingual`)
+
+> **SELinux / Podman note:** Volume mounts in [`compose.yaml`](compose.yaml) use `:ro,z` so containers on SELinux-enforcing hosts (Fedora/RHEL/Podman) can read mounted files cleanly. Standard Docker Engine and Docker Desktop accept `:ro,z` without changes.
 
 ## Quickstart
 
@@ -282,6 +284,8 @@ python evals/run_eval.py --engine-url http://localhost:8000
 - [Domain Glossary](GLOSSARY.md)
 - [ADR 0001: Two-Service Compose Split](docs/adr/0001-two-service-compose-split.md)
 - [ADR 0002: Factored Routing Policy](docs/adr/0002-factored-routing-policy.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
 
 ## License
 

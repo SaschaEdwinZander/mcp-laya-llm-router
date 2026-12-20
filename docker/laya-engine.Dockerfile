@@ -14,8 +14,8 @@ ENV PYTHONUNBUFFERED=1 \
     HF_HUB_OFFLINE=0
 
 # Install CPU-only PyTorch first in its own cached layer so laya[serve] does not pull CUDA wheels
-RUN pip install --no-cache-dir --default-timeout=120 --retries=5 --index-url https://download.pytorch.org/whl/cpu torch
-RUN pip install --no-cache-dir --default-timeout=120 --retries=5 "laya[serve]"
+RUN pip install --no-cache-dir --default-timeout=120 --retries=5 --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
+RUN pip install --no-cache-dir --default-timeout=120 --retries=5 "laya[serve]==0.6.0"
 
 RUN groupadd --system --gid 10001 laya && \
     useradd --system --uid 10001 --gid laya --create-home --home-dir /home/laya --shell /usr/sbin/nologin laya && \
