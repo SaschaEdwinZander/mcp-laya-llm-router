@@ -1,0 +1,16 @@
+# Local development override: build both images from source instead of pulling from GHCR.
+# Usage:
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#   docker compose -f compose.yaml -f compose.dev.yaml run --rm -i --no-deps laya-mcp
+services:
+  laya-engine:
+    build:
+      context: .
+      dockerfile: docker/laya-engine.Dockerfile
+    image: laya-engine:local
+
+  laya-mcp:
+    build:
+      context: .
+      dockerfile: docker/laya-mcp.Dockerfile
+    image: laya-mcp:local

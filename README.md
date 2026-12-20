@@ -62,18 +62,20 @@ cp .env.example .env
 
 In `stdio` mode, `laya-engine` stays warm in the background while each MCP client spawns an ephemeral, sub-second `laya-mcp` container over stdin/stdout without reloading model weights.
 
+`compose.yaml` pulls prebuilt `linux/amd64` images from GitHub Container Registry (`ghcr.io`) by default — no local PyTorch build required.
+
 1. Start and wait for the persistent **Decision Engine**:
 
    ```bash
    docker compose up -d --wait laya-engine
    ```
 
-   *(First startup downloads `laya-multilingual` into the `laya-model-cache` volume; subsequent starts load directly from cache.)*
+   *(First startup pulls the `laya-engine` image and downloads `laya-multilingual` into the `laya-model-cache` volume; subsequent starts load directly from cache.)*
 
-2. Build the lightweight `laya-mcp` image once:
+2. Pull the lightweight `laya-mcp` image once:
 
    ```bash
-   docker compose build laya-mcp
+   docker compose pull laya-mcp
    ```
 
 3. Run an interactive `stdio` MCP session (used by MCP clients below):
@@ -81,6 +83,12 @@ In `stdio` mode, `laya-engine` stays warm in the background while each MCP clien
    ```bash
    docker compose run --rm -i --no-deps laya-mcp
    ```
+
+> **Local builds (`compose.dev.yaml`):** To build both images locally from source (for development or ARM64 hosts), layer `compose.dev.yaml` on top of `compose.yaml`:
+> ```bash
+> docker compose -f compose.yaml -f compose.dev.yaml up -d --build laya-engine
+> docker compose -f compose.yaml -f compose.dev.yaml build laya-mcp
+> ```
 
 > **Note:** `laya-mcp` is configured with `restart: "no"` and `tty: false`. If you run `docker compose up -d` while `MCP_TRANSPORT=stdio`, `laya-engine` stays running and `laya-mcp` exits cleanly instead of crash-looping.
 
@@ -101,7 +109,7 @@ In HTTP mode, both services run persistently and `laya-mcp` serves MCP over Stre
 2. Start the full stack:
 
    ```bash
-   MCP_TRANSPORT=http docker compose up -d --build
+   MCP_TRANSPORT=http docker compose up -d
    ```
 
 3. The Streamable HTTP MCP endpoint is available at `http://127.0.0.1:8080/mcp`. When `MCP_API_KEY` is set, include `Authorization: Bearer <MCP_API_KEY>` on every request.
@@ -210,6 +218,7 @@ No outbound Hugging Face network access is required thereafter.
 
 | Variable | Default | Service | Description |
 | :--- | :--- | :--- | :--- |
+| `LAYA_IMAGE_TAG` | `latest` | `compose.yaml` | Image tag pulled from GHCR (`latest` or SemVer tag) |
 | `MCP_TRANSPORT` | `stdio` | `laya-mcp` | MCP transport mode: `stdio` or `http` |
 | `MCP_BIND_HOST` | `127.0.0.1` | `compose.yaml` | Host interface bound for HTTP mode (`127.0.0.1` by default) |
 | `MCP_HOST` | `0.0.0.0` | `laya-mcp` | Container listen address in HTTP mode |

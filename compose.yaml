@@ -1,9 +1,6 @@
 services:
   laya-engine:
-    build:
-      context: .
-      dockerfile: docker/laya-engine.Dockerfile
-    image: laya-engine:local
+    image: ghcr.io/saschaedwinzander/mcp-laya-llm-router/laya-engine:${LAYA_IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       HF_HOME: /home/laya/.cache/huggingface
@@ -27,10 +24,7 @@ services:
       start_period: 60s
 
   laya-mcp:
-    build:
-      context: .
-      dockerfile: docker/laya-mcp.Dockerfile
-    image: laya-mcp:local
+    image: ghcr.io/saschaedwinzander/mcp-laya-llm-router/laya-mcp:${LAYA_IMAGE_TAG:-latest}
     depends_on:
       laya-engine:
         condition: service_healthy
@@ -46,6 +40,7 @@ services:
       MCP_HOST: ${MCP_HOST:-0.0.0.0}
       MCP_PORT: ${MCP_PORT:-8080}
       MCP_API_KEY: ${MCP_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - ./config/routing.yaml:/config/routing.yaml:ro,z
       # Skills are baked into the image at /skills by default.
