@@ -16,7 +16,7 @@ from laya_mcp.config_api.routing_config import RoutingConfig, TruncationConfig
 from laya_mcp.config_impl.yaml_config_loader_impl import load_routing_config, resolve_config_path
 from laya_mcp.engine_impl.http_decision_engine_impl import HttpDecisionEngine
 from laya_mcp.logging_utils import JsonStderrFormatter, configure_logging
-from laya_mcp.mcp_impl.mcp_server_impl import _uvicorn_stderr_log_config, create_mcp_server
+from laya_mcp.mcp.mcp_server import _uvicorn_stderr_log_config, create_mcp_server
 from laya_mcp.routing_api.models import ContextHints
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "routing.yaml"

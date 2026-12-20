@@ -12,7 +12,7 @@ We want clean hexagonal dependency inversion in the Python codebase without heav
 
 ## Decision
 
-Organize `src/laya_mcp/` into paired `${feature}_api` and `${feature}_impl` packages (omitting `_api` where a feature only drives other APIs, such as `mcp_impl`), wired together in a single composition root (`app.py`):
+Organize `src/laya_mcp/` into paired `${feature}_api` and `${feature}_impl` packages (and plain `${feature}` without suffix when a feature has no API contract of its own, such as `mcp`), wired together in a single composition root (`app.py`):
 
 ```text
 src/laya_mcp/
@@ -35,8 +35,8 @@ src/laya_mcp/
 │   └── skill_repository.py                          # SkillDocument + SkillRepository (ABC)
 ├── skills_impl/
 │   └── filesystem_skill_repository_impl.py          # FilesystemSkillRepository(SkillRepository)
-└── mcp_impl/
-    └── mcp_server_impl.py                           # MCP server (stdio + Streamable HTTP) — depends only on *_api
+└── mcp/
+    └── mcp_server.py                                # MCP server (stdio + Streamable HTTP) — depends only on *_api
 ```
 
 ### Naming & Dependency Rules (Enforced Mechanically)

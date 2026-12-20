@@ -12,7 +12,7 @@ import uvicorn
 from laya_mcp.config_impl.yaml_config_loader_impl import YamlConfigLoader
 from laya_mcp.engine_impl.http_decision_engine_impl import HttpDecisionEngine
 from laya_mcp.logging_utils import configure_logging
-from laya_mcp.mcp_impl.mcp_server_impl import (
+from laya_mcp.mcp.mcp_server import (
     _uvicorn_stderr_log_config,
     create_http_app,
     create_mcp_server,

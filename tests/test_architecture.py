@@ -85,6 +85,29 @@ def test_impl_packages_use_impl_file_suffix_and_never_import_other_impls_or_app(
                         )
 
 
+def test_standalone_feature_packages_never_import_impl_or_app() -> None:
+    standalone_pkgs = sorted(
+        p
+        for p in SRC_DIR.iterdir()
+        if p.is_dir()
+        and p.name != "__pycache__"
+        and not p.name.endswith("_api")
+        and not p.name.endswith("_impl")
+    )
+    assert standalone_pkgs, "Expected standalone package (e.g. mcp/) under src/laya_mcp/"
+
+    for pkg in standalone_pkgs:
+        for py_file in sorted(pkg.glob("*.py")):
+            for mod in _extract_imported_modules(py_file):
+                assert mod != "laya_mcp.app", (
+                    f"{py_file.relative_to(SRC_DIR)} must not import composition root 'laya_mcp.app'"
+                )
+                assert "_impl" not in mod, (
+                    f"{py_file.relative_to(SRC_DIR)} must not import {mod!r}; "
+                    "depend on *_api packages instead"
+                )
+
+
 def test_routing_impl_is_free_of_infrastructure_libraries() -> None:
     routing_impl_pkg = SRC_DIR / "routing_impl"
     for py_file in sorted(routing_impl_pkg.glob("*.py")):
