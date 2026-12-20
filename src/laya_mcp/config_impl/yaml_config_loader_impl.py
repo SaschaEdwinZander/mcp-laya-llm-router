@@ -1,4 +1,4 @@
-"""YAML filesystem implementation of ConfigLoaderApi."""
+"""YAML filesystem implementation of ConfigLoader."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from laya_mcp.config.api import ConfigLoaderApi, RoutingConfig
+from laya_mcp.config_api.routing_config import ConfigLoader, RoutingConfig
 
 
 def resolve_config_path(path: str | Path | None = None) -> Path:
@@ -23,7 +23,7 @@ def resolve_config_path(path: str | Path | None = None) -> Path:
     return Path("/config/routing.yaml")
 
 
-class YamlConfigLoader(ConfigLoaderApi):
+class YamlConfigLoader(ConfigLoader):
     """Loads and validates RoutingConfig from a YAML file on disk."""
 
     def load(self, path: str | Path | None = None) -> RoutingConfig:

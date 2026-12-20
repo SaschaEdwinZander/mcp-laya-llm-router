@@ -1,4 +1,4 @@
-"""Core LayaRouter implementation of RouterApi (depends only on api contracts)."""
+"""Core LayaRouter implementation of Router (depends only on *_api packages)."""
 
 from __future__ import annotations
 
@@ -6,18 +6,18 @@ import logging
 from types import TracebackType
 from typing import Any
 
-from laya_mcp.config.api import RoutingConfig
-from laya_mcp.engine.api import DecisionEngineApi, EngineHealth
-from laya_mcp.routing.api import (
+from laya_mcp.config_api.routing_config import RoutingConfig
+from laya_mcp.engine_api.decision_engine import DecisionEngine, EngineHealth
+from laya_mcp.routing_api.models import (
     BudgetBias,
     ContextHints,
     EffortLevel,
     ModelTier,
-    RouterApi,
     RoutingConfigSummary,
     RoutingDecision,
     SignalEvaluation,
 )
+from laya_mcp.routing_api.router import Router
 
 logger = logging.getLogger("laya_mcp.router")
 
@@ -26,13 +26,13 @@ def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
 
 
-class LayaRouter(RouterApi):
+class LayaRouter(Router):
     """Stateless router coordinating Decision Engine calls and deterministic policy."""
 
     def __init__(
         self,
         config: RoutingConfig,
-        engine_client: DecisionEngineApi,
+        engine_client: DecisionEngine,
     ) -> None:
         self._config = config
         self._engine = engine_client

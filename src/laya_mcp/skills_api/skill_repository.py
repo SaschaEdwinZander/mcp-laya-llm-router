@@ -1,4 +1,4 @@
-"""Skill domain model and SkillRepositoryApi contract."""
+"""Skill domain model and SkillRepository contract."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ class SkillDocument(BaseModel):
     content: str
 
 
-class SkillRepositoryApi(ABC):
+class SkillRepository(ABC):
     """Abstract contract for discovering and loading Markdown agent skills."""
 
     @abstractmethod

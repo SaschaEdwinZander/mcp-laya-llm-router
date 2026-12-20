@@ -1,4 +1,4 @@
-"""Composition root wiring concrete `impl` modules together and exposing CLI `main()`."""
+"""Composition root wiring concrete `*_impl` packages together and exposing CLI `main()`."""
 
 from __future__ import annotations
 
@@ -9,17 +9,17 @@ from typing import Any
 
 import uvicorn
 
-from laya_mcp.config.impl import YamlConfigLoader
-from laya_mcp.engine.impl import HttpDecisionEngine
+from laya_mcp.config_impl.yaml_config_loader_impl import YamlConfigLoader
+from laya_mcp.engine_impl.http_decision_engine_impl import HttpDecisionEngine
 from laya_mcp.logging_utils import configure_logging
-from laya_mcp.mcp.impl import (
+from laya_mcp.mcp_impl.mcp_server_impl import (
     _uvicorn_stderr_log_config,
     create_http_app,
     create_mcp_server,
 )
-from laya_mcp.routing.api import BudgetBias, ContextHints, RoutingDecision
-from laya_mcp.routing.impl import LayaRouter
-from laya_mcp.skills.impl import FilesystemSkillRepository
+from laya_mcp.routing_api.models import BudgetBias, ContextHints, RoutingDecision
+from laya_mcp.routing_impl.laya_router_impl import LayaRouter
+from laya_mcp.skills_impl.filesystem_skill_repository_impl import FilesystemSkillRepository
 
 logger = logging.getLogger("laya_mcp.app")
 

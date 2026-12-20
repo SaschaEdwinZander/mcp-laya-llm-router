@@ -1,4 +1,4 @@
-"""Mechanical architecture tests enforcing vertical hexagonal `api`/`impl` boundaries."""
+"""Mechanical architecture tests enforcing `*_api` / `*_impl` hexagonal boundaries."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from pathlib import Path
 SRC_DIR = Path(__file__).resolve().parent.parent / "src" / "laya_mcp"
 INFRA_PACKAGES = frozenset({"httpx", "yaml", "mcp", "starlette", "uvicorn"})
 DISALLOWED_NAMING_TOKENS = ("port", "adapter", "ingoing", "outgoing")
-FEATURE_PACKAGES = ("config", "engine", "mcp", "routing", "skills")
 
 
 def _extract_imported_modules(path: Path) -> set[str]:
@@ -27,49 +26,73 @@ def _top_level_package(module: str) -> str:
     return module.split(".", maxsplit=1)[0]
 
 
-def test_api_modules_never_depend_on_impl_or_infra() -> None:
-    api_files = sorted(SRC_DIR.glob("*/api.py"))
-    assert api_files, "Expected vertical feature api.py modules under src/laya_mcp/"
-
-    for api_file in api_files:
-        imports = _extract_imported_modules(api_file)
-        for mod in imports:
-            assert not mod.endswith(".impl") and ".impl." not in mod, (
-                f"{api_file.relative_to(SRC_DIR)} must not import impl module {mod!r}"
-            )
-            assert mod != "laya_mcp.app", (
-                f"{api_file.relative_to(SRC_DIR)} must not import composition root 'laya_mcp.app'"
-            )
-            assert _top_level_package(mod) not in INFRA_PACKAGES, (
-                f"{api_file.relative_to(SRC_DIR)} must not import infrastructure package {mod!r}"
-            )
+def _feature_packages(suffix: str) -> list[Path]:
+    return sorted(p for p in SRC_DIR.iterdir() if p.is_dir() and p.name.endswith(suffix))
 
 
-def test_impl_modules_never_import_other_feature_impls_or_app() -> None:
-    for feature in FEATURE_PACKAGES:
-        impl_file = SRC_DIR / feature / "impl.py"
-        assert impl_file.is_file(), f"Missing {impl_file.relative_to(SRC_DIR)}"
+def test_api_packages_never_depend_on_impl_app_or_infra() -> None:
+    api_pkgs = _feature_packages("_api")
+    assert api_pkgs, "Expected *_api feature packages under src/laya_mcp/"
 
-        for mod in _extract_imported_modules(impl_file):
-            assert mod != "laya_mcp.app", (
-                f"{feature}/impl.py must not import composition root 'laya_mcp.app'"
-            )
-            for other in FEATURE_PACKAGES:
-                if other == feature:
-                    continue
-                assert not mod.startswith(f"laya_mcp.{other}.impl"), (
-                    f"{feature}/impl.py must not import {mod!r}; depend on laya_mcp.{other}.api"
+    for pkg in api_pkgs:
+        for py_file in sorted(pkg.glob("*.py")):
+            for mod in _extract_imported_modules(py_file):
+                assert "_impl" not in mod, (
+                    f"{py_file.relative_to(SRC_DIR)} must not import impl module {mod!r}"
                 )
-                assert mod != f"laya_mcp.{other}", (
-                    f"{feature}/impl.py must import laya_mcp.{other}.api explicitly, not {mod!r}"
+                assert mod != "laya_mcp.app", (
+                    f"{py_file.relative_to(SRC_DIR)} must not import composition root 'laya_mcp.app'"
+                )
+                assert _top_level_package(mod) not in INFRA_PACKAGES, (
+                    f"{py_file.relative_to(SRC_DIR)} must not import infra package {mod!r}"
                 )
 
 
-def test_routing_core_impl_is_free_of_infrastructure_libraries() -> None:
-    routing_impl = SRC_DIR / "routing" / "impl.py"
-    imports = _extract_imported_modules(routing_impl)
-    forbidden = sorted(mod for mod in imports if _top_level_package(mod) in INFRA_PACKAGES)
-    assert not forbidden, f"routing/impl.py must not import infra libraries: {forbidden}"
+def test_api_classes_do_not_carry_api_suffix() -> None:
+    for pkg in _feature_packages("_api"):
+        for py_file in sorted(pkg.glob("*.py")):
+            tree = ast.parse(py_file.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef):
+                    assert not node.name.endswith("Api"), (
+                        f"Class {node.name!r} in {py_file.relative_to(SRC_DIR)} "
+                        "must not have an 'Api' suffix"
+                    )
+
+
+def test_impl_packages_use_impl_file_suffix_and_never_import_other_impls_or_app() -> None:
+    impl_pkgs = _feature_packages("_impl")
+    assert impl_pkgs, "Expected *_impl feature packages under src/laya_mcp/"
+
+    for pkg in impl_pkgs:
+        py_files = [p for p in sorted(pkg.glob("*.py")) if p.name != "__init__.py"]
+        assert py_files, f"Expected at least one *_impl.py module in {pkg.name}/"
+
+        for py_file in py_files:
+            assert py_file.stem.endswith("_impl"), (
+                f"{py_file.relative_to(SRC_DIR)} must end with '_impl.py'"
+            )
+            for mod in _extract_imported_modules(py_file):
+                assert mod != "laya_mcp.app", (
+                    f"{py_file.relative_to(SRC_DIR)} must not import composition root 'laya_mcp.app'"
+                )
+                if mod.startswith("laya_mcp."):
+                    subpkg = mod.split(".", maxsplit=2)[1]
+                    if subpkg.endswith("_impl"):
+                        assert subpkg == pkg.name, (
+                            f"{py_file.relative_to(SRC_DIR)} must not import {mod!r}; "
+                            f"depend on *_api packages instead"
+                        )
+
+
+def test_routing_impl_is_free_of_infrastructure_libraries() -> None:
+    routing_impl_pkg = SRC_DIR / "routing_impl"
+    for py_file in sorted(routing_impl_pkg.glob("*.py")):
+        imports = _extract_imported_modules(py_file)
+        forbidden = sorted(mod for mod in imports if _top_level_package(mod) in INFRA_PACKAGES)
+        assert not forbidden, (
+            f"{py_file.relative_to(SRC_DIR)} must not import infra libraries: {forbidden}"
+        )
 
 
 def test_no_disallowed_hexagonal_jargon_in_module_or_class_names() -> None:

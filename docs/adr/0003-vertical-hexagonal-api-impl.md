@@ -1,4 +1,4 @@
-# ADR 0003: Vertical Hexagonal Architecture (`api` / `impl`)
+# ADR 0003: Vertical Hexagonal Architecture (`*_api` / `*_impl`)
 
 ## Status
 
@@ -12,39 +12,44 @@ We want clean hexagonal dependency inversion in the Python codebase without heav
 
 ## Decision
 
-Organize `src/laya_mcp/` vertically by feature package, separating each feature into explicit `api` and `impl` modules, wired together in a single composition root (`app.py`):
+Organize `src/laya_mcp/` into paired `${feature}_api` and `${feature}_impl` packages (omitting `_api` where a feature only drives other APIs, such as `mcp_impl`), wired together in a single composition root (`app.py`):
 
 ```text
 src/laya_mcp/
-├── app.py              # Composition root: wires concrete impls, exposes main() & build_router()
-├── logging_utils.py    # Shared structured JSON stderr logging
-├── config/
-│   ├── api.py          # RoutingConfig schema + ConfigLoaderApi (ABC)
-│   └── impl.py         # YamlConfigLoader(ConfigLoaderApi)
-├── engine/
-│   ├── api.py          # EngineHealth + DecisionEngineApi (ABC)
-│   └── impl.py         # HttpDecisionEngine(DecisionEngineApi)
-├── routing/
-│   ├── api.py          # Routing models + RouterApi (ABC)
-│   └── impl.py         # LayaRouter(RouterApi) — depends only on *.api
-├── skills/
-│   ├── api.py          # SkillDocument + SkillRepositoryApi (ABC)
-│   └── impl.py         # FilesystemSkillRepository(SkillRepositoryApi)
-└── mcp/
-    └── impl.py         # MCP server (stdio + Streamable HTTP) — depends only on *.api
+├── app.py                                           # Composition root: main(), build_router(), route_request_live()
+├── logging_utils.py                                 # Shared structured JSON stderr logging
+├── config_api/
+│   └── routing_config.py                            # RoutingConfig schema + ConfigLoader (ABC)
+├── config_impl/
+│   └── yaml_config_loader_impl.py                   # YamlConfigLoader(ConfigLoader)
+├── engine_api/
+│   └── decision_engine.py                           # EngineHealth + DecisionEngine (ABC)
+├── engine_impl/
+│   └── http_decision_engine_impl.py                 # HttpDecisionEngine(DecisionEngine)
+├── routing_api/
+│   ├── models.py                                    # Domain models (RoutingDecision, SignalEvaluation, ...)
+│   └── router.py                                    # Router (ABC)
+├── routing_impl/
+│   └── laya_router_impl.py                          # LayaRouter(Router) — depends only on *_api
+├── skills_api/
+│   └── skill_repository.py                          # SkillDocument + SkillRepository (ABC)
+├── skills_impl/
+│   └── filesystem_skill_repository_impl.py          # FilesystemSkillRepository(SkillRepository)
+└── mcp_impl/
+    └── mcp_server_impl.py                           # MCP server (stdio + Streamable HTTP) — depends only on *_api
 ```
 
-### Dependency Rules (Enforced Mechanically)
+### Naming & Dependency Rules (Enforced Mechanically)
 
-1. **`*/api.py`** defines `abc.ABC` contracts and Pydantic domain models; it never imports any `impl` module, `app.py`, or infrastructure library (`httpx`, `yaml`, `mcp`, `starlette`, `uvicorn`).
-2. **`*/impl.py`** implements its own `api.py` (or drives another feature's `api.py`) and never imports another feature's `impl.py` or `app.py`.
-3. **`routing/impl.py`** remains pure domain/policy logic with zero infrastructure dependencies.
-4. **`app.py`** is the sole composition root allowed to import and wire concrete `impl` classes together.
+1. **`*_api` packages** define `abc.ABC` contracts (without an `Api` class suffix, e.g. `Router`, `DecisionEngine`, `ConfigLoader`, `SkillRepository`) and Pydantic domain models. They never import any `*_impl` package, `app.py`, or infrastructure library (`httpx`, `yaml`, `mcp`, `starlette`, `uvicorn`).
+2. **`*_impl` packages** contain concrete implementation modules with the `_impl.py` suffix and never import another feature's `*_impl` package or `app.py`.
+3. **`routing_impl/`** remains pure domain/policy logic with zero infrastructure dependencies.
+4. **`app.py`** is the sole composition root allowed to import and wire concrete `*_impl` packages together.
 
-These boundaries are enforced automatically by `tests/test_architecture.py`.
+These boundaries and naming rules are enforced automatically by `tests/test_architecture.py`.
 
 ## Consequences
 
-- Every external dependency (Decision Engine HTTP client, YAML config loader, filesystem skills repository, MCP transport) is isolated behind an explicit `abc.ABC` contract in `api.py`.
-- Adding alternative implementations (e.g., an in-memory engine fake, a different config source, or a new transport) requires zero changes to `routing/impl.py`.
-- Naming stays concise and concrete (`api` / `impl`) rather than introducing `port` / `adapter` / `ingoing` / `outgoing` terminology.
+- Every external dependency (Decision Engine HTTP client, YAML config loader, filesystem skills repository, MCP transport) is isolated behind an explicit `abc.ABC` contract in a dedicated `*_api` package.
+- Adding alternative implementations requires zero changes to `routing_impl/`.
+- Naming stays concise and concrete (`*_api` / `*_impl`, `_impl.py`, clean contract names) without introducing `port` / `adapter` / `ingoing` / `outgoing` terminology.

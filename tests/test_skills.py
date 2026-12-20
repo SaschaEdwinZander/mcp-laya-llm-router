@@ -10,11 +10,11 @@ import httpx
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from laya_mcp.config.impl import load_routing_config
-from laya_mcp.engine.impl import HttpDecisionEngine
-from laya_mcp.mcp.impl import create_mcp_server
-from laya_mcp.routing.impl import LayaRouter
-from laya_mcp.skills.impl import load_skills, resolve_skills_dir
+from laya_mcp.config_impl.yaml_config_loader_impl import load_routing_config
+from laya_mcp.engine_impl.http_decision_engine_impl import HttpDecisionEngine
+from laya_mcp.mcp_impl.mcp_server_impl import create_mcp_server
+from laya_mcp.routing_impl.laya_router_impl import LayaRouter
+from laya_mcp.skills_impl.filesystem_skill_repository_impl import load_skills, resolve_skills_dir
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "routing.yaml"
 SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"

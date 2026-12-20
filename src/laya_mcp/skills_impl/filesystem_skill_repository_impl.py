@@ -1,4 +1,4 @@
-"""Filesystem implementation of SkillRepositoryApi."""
+"""Filesystem implementation of SkillRepository."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from laya_mcp.skills.api import SkillDocument, SkillRepositoryApi
+from laya_mcp.skills_api.skill_repository import SkillDocument, SkillRepository
 
 
 def resolve_skills_dir(path: str | Path | None = None) -> Path:
@@ -36,7 +36,7 @@ def _parse_frontmatter(raw: str, fallback_name: str) -> tuple[str, str]:
     return fallback_name, ""
 
 
-class FilesystemSkillRepository(SkillRepositoryApi):
+class FilesystemSkillRepository(SkillRepository):
     """Loads `<skills_dir>/*/SKILL.md` Markdown skills from disk."""
 
     def load_all(self, skills_dir: str | Path | None = None) -> dict[str, SkillDocument]:

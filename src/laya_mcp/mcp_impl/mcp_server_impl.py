@@ -1,6 +1,6 @@
 """MCP server implementation (stdio and Streamable HTTP transports).
 
-Depends exclusively on `routing.api` and `skills.api` contracts.
+Depends exclusively on `routing_api` and `skills_api` contracts.
 """
 
 from __future__ import annotations
@@ -16,8 +16,9 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from laya_mcp.routing.api import BudgetBias, RouterApi
-from laya_mcp.skills.api import SkillDocument
+from laya_mcp.routing_api.models import BudgetBias
+from laya_mcp.routing_api.router import Router
+from laya_mcp.skills_api.skill_repository import SkillDocument
 
 
 class BearerAuthMiddleware(BaseHTTPMiddleware):
@@ -51,7 +52,7 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
 
 
 def create_mcp_server(
-    router: RouterApi,
+    router: Router,
     *,
     skills: dict[str, SkillDocument] | None = None,
 ) -> MCPServer[Any]:
@@ -166,7 +167,7 @@ def create_mcp_server(
 
 
 def create_http_app(
-    router: RouterApi,
+    router: Router,
     *,
     api_key: str | None = None,
     host: str = "127.0.0.1",

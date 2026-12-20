@@ -1,4 +1,4 @@
-"""Decision Engine API contract and health model."""
+"""Decision Engine contract and health model."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class EngineHealth(BaseModel):
     error: str | None = None
 
 
-class DecisionEngineApi(ABC):
+class DecisionEngine(ABC):
     """Abstract contract for communicating with a Laya Decision Engine."""
 
     @abstractmethod

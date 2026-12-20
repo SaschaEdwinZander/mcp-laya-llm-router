@@ -1,4 +1,4 @@
-"""Routing configuration schema models and ConfigLoaderApi contract."""
+"""Routing configuration schema models and ConfigLoader contract."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from laya_mcp.routing.api import BudgetBias, EffortLevel, ModelTier
+from laya_mcp.routing_api.models import BudgetBias, EffortLevel, ModelTier
 
 REQUIRED_SIGNALS = ("complexity", "reasoning_depth", "failure_risk", "ambiguity")
 
@@ -116,7 +116,7 @@ class RoutingConfig(BaseModel):
         return self
 
 
-class ConfigLoaderApi(ABC):
+class ConfigLoader(ABC):
     """Abstract contract for loading a validated RoutingConfig."""
 
     @abstractmethod

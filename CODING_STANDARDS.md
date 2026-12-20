@@ -2,7 +2,7 @@
 
 Mechanical checks (`ruff`, `mypy --strict`, `pytest --cov`, `tests/test_docs_sync.py`, `tests/test_architecture.py`) enforce formatting, typing, coverage, doc sync, and vertical `api`/`impl` boundaries. This document covers judgement calls checked during code review:
 
-- **Use `api` and `impl` naming**: Keep feature packages organized around `api.py` (`abc.ABC` contracts + models) and `impl.py` (concrete implementations), wired in `app.py`. Avoid `port`/`adapter`/`ingoing`/`outgoing` naming.
+- **Use `*_api` and `*_impl` naming**: Organize feature packages as `${feature}_api` (clean `abc.ABC` contracts without `Api` suffix + models) and `${feature}_impl` (modules ending with `_impl.py`), wired in `app.py`. Avoid `port`/`adapter`/`ingoing`/`outgoing` naming.
 
 - **Strict `stdout` hygiene**: Never print or log anything to `stdout` in `laya_mcp` — `stdout` is exclusively reserved for MCP JSON-RPC framing in `stdio` mode. All logs must go to `stderr` as structured JSON.
 - **Keep `laya-mcp` lightweight and stateless**: Never add PyTorch, Transformers, or heavy ML libraries to `pyproject.toml` or `docker/laya-mcp.Dockerfile`; inference belongs exclusively in `laya-engine` (see [ADR 0001](docs/adr/0001-two-service-compose-split.md)).

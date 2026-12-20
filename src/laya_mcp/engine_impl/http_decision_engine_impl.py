@@ -1,4 +1,4 @@
-"""Async HTTP implementation of DecisionEngineApi talking to laya-serve."""
+"""Async HTTP implementation of DecisionEngine talking to laya-serve."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from typing import Any
 
 import httpx
 
-from laya_mcp.engine.api import DecisionEngineApi, EngineHealth
+from laya_mcp.engine_api.decision_engine import DecisionEngine, EngineHealth
 
 
-class HttpDecisionEngine(DecisionEngineApi):
+class HttpDecisionEngine(DecisionEngine):
     """Thin async HTTP client talking to laya-serve (/v1/systemone and /health)."""
 
     def __init__(
