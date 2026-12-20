@@ -1,20 +1,19 @@
-"""Core LayaRouter implementing Routing Policy, truncation, and Escalation."""
+"""Core LayaRouter implementation of RouterApi (depends only on api contracts)."""
 
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from types import TracebackType
 from typing import Any
 
-from laya_mcp.config import RoutingConfig, load_routing_config
-from laya_mcp.engine_client import DecisionEngineClient
-from laya_mcp.models import (
+from laya_mcp.config.api import RoutingConfig
+from laya_mcp.engine.api import DecisionEngineApi, EngineHealth
+from laya_mcp.routing.api import (
     BudgetBias,
     ContextHints,
     EffortLevel,
-    EngineHealth,
     ModelTier,
+    RouterApi,
     RoutingConfigSummary,
     RoutingDecision,
     SignalEvaluation,
@@ -27,29 +26,16 @@ def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
 
 
-class LayaRouter:
+class LayaRouter(RouterApi):
     """Stateless router coordinating Decision Engine calls and deterministic policy."""
 
     def __init__(
         self,
         config: RoutingConfig,
-        engine_client: DecisionEngineClient,
+        engine_client: DecisionEngineApi,
     ) -> None:
         self._config = config
         self._engine = engine_client
-
-    @classmethod
-    def from_url(
-        cls,
-        engine_url: str = "http://localhost:8000",
-        *,
-        config_path: str | Path | None = None,
-        timeout_seconds: float = 10.0,
-    ) -> LayaRouter:
-        """Create a LayaRouter connected to a live Decision Engine URL."""
-        config = load_routing_config(config_path)
-        client = DecisionEngineClient(base_url=engine_url, timeout_seconds=timeout_seconds)
-        return cls(config=config, engine_client=client)
 
     async def __aenter__(self) -> LayaRouter:
         return self
@@ -357,29 +343,3 @@ class LayaRouter:
 
     async def laya_health(self) -> EngineHealth:
         return await self._engine.health()
-
-
-async def route_request_live(
-    prompt: str,
-    *,
-    engine_url: str = "http://localhost:8000",
-    config_path: str | Path | None = None,
-    model_catalog: dict[str, str] | None = None,
-    profile: str | None = None,
-    budget_bias: BudgetBias = "balanced",
-    context_hints: dict[str, Any] | ContextHints | None = None,
-    timeout_seconds: float = 10.0,
-) -> RoutingDecision:
-    """Convenience entrypoint for evaluating a single Routing Request against a live engine URL."""
-    async with LayaRouter.from_url(
-        engine_url=engine_url,
-        config_path=config_path,
-        timeout_seconds=timeout_seconds,
-    ) as router:
-        return await router.route_request(
-            prompt,
-            model_catalog=model_catalog,
-            profile=profile,
-            budget_bias=budget_bias,
-            context_hints=context_hints,
-        )

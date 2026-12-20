@@ -284,6 +284,7 @@ python evals/run_eval.py --engine-url http://localhost:8000
 - [Domain Glossary](GLOSSARY.md)
 - [ADR 0001: Two-Service Compose Split](docs/adr/0001-two-service-compose-split.md)
 - [ADR 0002: Factored Routing Policy](docs/adr/0002-factored-routing-policy.md)
+- [ADR 0003: Vertical Hexagonal Architecture (`api` / `impl`)](docs/adr/0003-vertical-hexagonal-api-impl.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
 

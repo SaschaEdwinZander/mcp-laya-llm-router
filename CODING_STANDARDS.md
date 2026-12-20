@@ -1,6 +1,8 @@
 # Coding Standards (Review Checklist)
 
-Mechanical checks (`ruff`, `mypy --strict`, `pytest --cov`, `tests/test_docs_sync.py`) enforce formatting, typing, coverage, and doc sync. This document covers judgement calls checked during code review:
+Mechanical checks (`ruff`, `mypy --strict`, `pytest --cov`, `tests/test_docs_sync.py`, `tests/test_architecture.py`) enforce formatting, typing, coverage, doc sync, and vertical `api`/`impl` boundaries. This document covers judgement calls checked during code review:
+
+- **Use `api` and `impl` naming**: Keep feature packages organized around `api.py` (`abc.ABC` contracts + models) and `impl.py` (concrete implementations), wired in `app.py`. Avoid `port`/`adapter`/`ingoing`/`outgoing` naming.
 
 - **Strict `stdout` hygiene**: Never print or log anything to `stdout` in `laya_mcp` — `stdout` is exclusively reserved for MCP JSON-RPC framing in `stdio` mode. All logs must go to `stderr` as structured JSON.
 - **Keep `laya-mcp` lightweight and stateless**: Never add PyTorch, Transformers, or heavy ML libraries to `pyproject.toml` or `docker/laya-mcp.Dockerfile`; inference belongs exclusively in `laya-engine` (see [ADR 0001](docs/adr/0001-two-service-compose-split.md)).

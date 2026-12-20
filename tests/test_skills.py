@@ -10,11 +10,11 @@ import httpx
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from laya_mcp.config import load_routing_config
-from laya_mcp.engine_client import DecisionEngineClient
-from laya_mcp.router import LayaRouter
-from laya_mcp.server import create_mcp_server
-from laya_mcp.skills import load_skills, resolve_skills_dir
+from laya_mcp.config.impl import load_routing_config
+from laya_mcp.engine.impl import HttpDecisionEngine
+from laya_mcp.mcp.impl import create_mcp_server
+from laya_mcp.routing.impl import LayaRouter
+from laya_mcp.skills.impl import load_skills, resolve_skills_dir
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "routing.yaml"
 SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
@@ -29,12 +29,12 @@ def _parse_tool_result(result: Any) -> dict[str, Any]:
     raise AssertionError(f"Unexpected tool result shape: {result!r}")
 
 
-def _make_server(skills_dir: Path = SKILLS_DIR) -> tuple[Any, DecisionEngineClient]:
+def _make_server(skills_dir: Path = SKILLS_DIR) -> tuple[Any, HttpDecisionEngine]:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"status": "ok", "loaded": ["multilingual"]})
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )

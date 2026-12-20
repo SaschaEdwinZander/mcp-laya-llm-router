@@ -7,40 +7,41 @@ from pathlib import Path
 
 import httpx
 
-from laya_mcp.config import load_routing_config
-from laya_mcp.engine_client import DecisionEngineClient
-from laya_mcp.router import LayaRouter
-from laya_mcp.server import create_mcp_server
+from laya_mcp.config.impl import load_routing_config
+from laya_mcp.engine.impl import HttpDecisionEngine
+from laya_mcp.mcp.impl import create_mcp_server
+from laya_mcp.routing.impl import LayaRouter
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 README_PATH = REPO_ROOT / "README.md"
 ENV_EXAMPLE_PATH = REPO_ROOT / ".env.example"
-SERVER_PATH = REPO_ROOT / "src" / "laya_mcp" / "server.py"
+SRC_DIR = REPO_ROOT / "src" / "laya_mcp"
 CONFIG_PATH = REPO_ROOT / "config" / "routing.yaml"
 
 
-def _extract_server_env_vars() -> set[str]:
-    """Extract all literal environment variable names read via os.environ.get(...) in server.py."""
-    tree = ast.parse(SERVER_PATH.read_text(encoding="utf-8"))
+def _extract_package_env_vars() -> set[str]:
+    """Extract all literal environment variable names read via os.environ.get(...) in src/laya_mcp."""
     env_vars: set[str] = set()
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "get"
-            and isinstance(node.func.value, ast.Attribute)
-            and node.func.value.attr == "environ"
-            and node.args
-            and isinstance(node.args[0], ast.Constant)
-            and isinstance(node.args[0].value, str)
-        ):
-            env_vars.add(node.args[0].value)
+    for py_file in sorted(SRC_DIR.rglob("*.py")):
+        tree = ast.parse(py_file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "get"
+                and isinstance(node.func.value, ast.Attribute)
+                and node.func.value.attr == "environ"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and isinstance(node.args[0].value, str)
+            ):
+                env_vars.add(node.args[0].value)
     return env_vars
 
 
 async def test_all_mcp_tools_are_documented_in_readme() -> None:
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"status": "ok"})),
     )
@@ -55,8 +56,8 @@ async def test_all_mcp_tools_are_documented_in_readme() -> None:
 
 
 def test_all_server_env_vars_are_documented() -> None:
-    env_vars = _extract_server_env_vars()
-    assert env_vars, "Expected at least one os.environ.get(...) call in server.py"
+    env_vars = _extract_package_env_vars()
+    assert env_vars, "Expected at least one os.environ.get(...) call in src/laya_mcp"
 
     readme = README_PATH.read_text(encoding="utf-8")
     env_example = ENV_EXAMPLE_PATH.read_text(encoding="utf-8")

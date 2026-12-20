@@ -21,9 +21,9 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field, ValidationError
 
-from laya_mcp import LayaRouter, RoutingDecision
+from laya_mcp import RoutingDecision, build_router
 from laya_mcp.logging_utils import configure_logging
-from laya_mcp.models import BudgetBias, EffortLevel, ModelTier
+from laya_mcp.routing.api import BudgetBias, EffortLevel, ModelTier
 
 DEFAULT_PROMPTS_PATH = Path(__file__).resolve().parent / "golden_prompts.yaml"
 DEFAULT_CONFIG_PATH = Path("config/routing.yaml")
@@ -109,7 +109,7 @@ async def run_suite(
 ) -> list[CaseResult]:
     """Execute all golden prompts sequentially against the live Decision Engine."""
     results: list[CaseResult] = []
-    async with LayaRouter.from_url(
+    async with build_router(
         engine_url=engine_url,
         config_path=config_path,
         timeout_seconds=timeout_seconds,

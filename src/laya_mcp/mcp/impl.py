@@ -1,15 +1,14 @@
-"""MCP server wiring for laya-mcp (stdio and Streamable HTTP transports)."""
+"""MCP server implementation (stdio and Streamable HTTP transports).
+
+Depends exclusively on `routing.api` and `skills.api` contracts.
+"""
 
 from __future__ import annotations
 
 import hmac
 import json
-import logging
-import os
-from pathlib import Path
 from typing import Any
 
-import uvicorn
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from starlette.applications import Starlette
@@ -17,14 +16,8 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from laya_mcp.config import load_routing_config
-from laya_mcp.engine_client import DecisionEngineClient
-from laya_mcp.logging_utils import configure_logging
-from laya_mcp.models import BudgetBias
-from laya_mcp.router import LayaRouter
-from laya_mcp.skills import SkillDocument, load_skills
-
-logger = logging.getLogger("laya_mcp.server")
+from laya_mcp.routing.api import BudgetBias, RouterApi
+from laya_mcp.skills.api import SkillDocument
 
 
 class BearerAuthMiddleware(BaseHTTPMiddleware):
@@ -58,13 +51,13 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
 
 
 def create_mcp_server(
-    router: LayaRouter,
+    router: RouterApi,
     *,
     skills: dict[str, SkillDocument] | None = None,
 ) -> MCPServer[Any]:
     """Create the MCPServer instance exposing routing tools and Skills over MCP."""
     server: MCPServer[Any] = MCPServer(name="laya-mcp")
-    loaded_skills = load_skills() if skills is None else skills
+    loaded_skills: dict[str, SkillDocument] = {} if skills is None else skills
 
     @server.tool()
     async def route_request(
@@ -173,7 +166,7 @@ def create_mcp_server(
 
 
 def create_http_app(
-    router: LayaRouter,
+    router: RouterApi,
     *,
     api_key: str | None = None,
     host: str = "127.0.0.1",
@@ -214,52 +207,3 @@ def _uvicorn_stderr_log_config(level: str) -> dict[str, Any]:
             "uvicorn.access": {"handlers": ["stderr"], "level": level.upper(), "propagate": False},
         },
     }
-
-
-def main() -> None:
-    """CLI entrypoint for `laya-mcp` and `python -m laya_mcp`."""
-    log_level = os.environ.get("LOG_LEVEL", "INFO")
-    configure_logging(log_level)
-
-    transport = os.environ.get("MCP_TRANSPORT", "stdio").strip().lower()
-    host = os.environ.get("MCP_HOST", "127.0.0.1")
-    port = int(os.environ.get("MCP_PORT", "8080"))
-    api_key = os.environ.get("MCP_API_KEY", "").strip() or None
-    engine_url = os.environ.get("LAYA_ENGINE_URL", "http://laya-engine:8000")
-    timeout_seconds = float(os.environ.get("LAYA_ENGINE_TIMEOUT_SECONDS", "10.0"))
-    config_path = os.environ.get("ROUTING_CONFIG_PATH")
-    skills_dir: str | Path | None = os.environ.get("SKILLS_DIR")
-
-    config = load_routing_config(config_path)
-    skills = load_skills(skills_dir)
-    engine_client = DecisionEngineClient(
-        base_url=engine_url,
-        timeout_seconds=timeout_seconds,
-    )
-    router = LayaRouter(config=config, engine_client=engine_client)
-
-    logger.info(
-        "Starting laya-mcp server",
-        extra={
-            "event": "startup",
-            "transport": transport,
-            "engine_url": engine_url,
-            "engine_model": config.engine.model,
-            "auth_enabled": api_key is not None,
-            "skills_loaded": sorted(skills.keys()),
-        },
-    )
-
-    if transport == "stdio":
-        server = create_mcp_server(router, skills=skills)
-        server.run(transport="stdio")
-    elif transport in ("http", "streamable-http"):
-        app = create_http_app(router, api_key=api_key, host=host, skills=skills)
-        uvicorn.run(
-            app,
-            host=host,
-            port=port,
-            log_config=_uvicorn_stderr_log_config(log_level),
-        )
-    else:
-        raise ValueError(f"Unsupported MCP_TRANSPORT={transport!r}; expected 'stdio' or 'http'")

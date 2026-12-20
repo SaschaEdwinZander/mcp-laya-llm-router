@@ -10,10 +10,10 @@ from typing import Any
 
 import httpx
 
-from laya_mcp.config import load_routing_config
-from laya_mcp.engine_client import DecisionEngineClient
-from laya_mcp.router import LayaRouter
-from laya_mcp.server import create_http_app
+from laya_mcp.config.impl import load_routing_config
+from laya_mcp.engine.impl import HttpDecisionEngine
+from laya_mcp.mcp.impl import create_http_app
+from laya_mcp.routing.impl import LayaRouter
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "routing.yaml"
 
@@ -23,7 +23,7 @@ MCP_HEADERS = {
 }
 
 
-def _make_router() -> tuple[LayaRouter, DecisionEngineClient]:
+def _make_router() -> tuple[LayaRouter, HttpDecisionEngine]:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/health":
             return httpx.Response(
@@ -44,7 +44,7 @@ def _make_router() -> tuple[LayaRouter, DecisionEngineClient]:
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )

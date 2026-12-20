@@ -1,4 +1,4 @@
-"""Skill discovery and loading for Skills over MCP."""
+"""Filesystem implementation of SkillRepositoryApi."""
 
 from __future__ import annotations
 
@@ -6,16 +6,8 @@ import os
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel
 
-
-class SkillDocument(BaseModel):
-    """A Markdown skill exposed over MCP Resources, Prompts, and get_skill."""
-
-    name: str
-    description: str
-    uri: str
-    content: str
+from laya_mcp.skills.api import SkillDocument, SkillRepositoryApi
 
 
 def resolve_skills_dir(path: str | Path | None = None) -> Path:
@@ -44,20 +36,27 @@ def _parse_frontmatter(raw: str, fallback_name: str) -> tuple[str, str]:
     return fallback_name, ""
 
 
+class FilesystemSkillRepository(SkillRepositoryApi):
+    """Loads `<skills_dir>/*/SKILL.md` Markdown skills from disk."""
+
+    def load_all(self, skills_dir: str | Path | None = None) -> dict[str, SkillDocument]:
+        resolved = resolve_skills_dir(skills_dir)
+        if not resolved.is_dir():
+            return {}
+
+        skills: dict[str, SkillDocument] = {}
+        for skill_file in sorted(resolved.glob("*/SKILL.md")):
+            raw = skill_file.read_text(encoding="utf-8")
+            name, description = _parse_frontmatter(raw, fallback_name=skill_file.parent.name)
+            skills[name] = SkillDocument(
+                name=name,
+                description=description,
+                uri=f"skill://{name}",
+                content=raw,
+            )
+        return skills
+
+
 def load_skills(skills_dir: str | Path | None = None) -> dict[str, SkillDocument]:
     """Load all `<skills_dir>/*/SKILL.md` documents sorted by skill name."""
-    resolved = resolve_skills_dir(skills_dir)
-    if not resolved.is_dir():
-        return {}
-
-    skills: dict[str, SkillDocument] = {}
-    for skill_file in sorted(resolved.glob("*/SKILL.md")):
-        raw = skill_file.read_text(encoding="utf-8")
-        name, description = _parse_frontmatter(raw, fallback_name=skill_file.parent.name)
-        skills[name] = SkillDocument(
-            name=name,
-            description=description,
-            uri=f"skill://{name}",
-            content=raw,
-        )
-    return skills
+    return FilesystemSkillRepository().load_all(skills_dir)

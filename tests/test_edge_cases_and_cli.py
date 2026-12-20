@@ -10,17 +10,14 @@ from typing import Any
 import httpx
 import pytest
 
-from laya_mcp import LayaRouter, route_request_live
-from laya_mcp.config import (
-    RoutingConfig,
-    TruncationConfig,
-    load_routing_config,
-    resolve_config_path,
-)
-from laya_mcp.engine_client import DecisionEngineClient
+from laya_mcp import LayaRouter, build_router, route_request_live
+from laya_mcp.app import main
+from laya_mcp.config.api import RoutingConfig, TruncationConfig
+from laya_mcp.config.impl import load_routing_config, resolve_config_path
+from laya_mcp.engine.impl import HttpDecisionEngine
 from laya_mcp.logging_utils import JsonStderrFormatter, configure_logging
-from laya_mcp.models import ContextHints
-from laya_mcp.server import _uvicorn_stderr_log_config, create_mcp_server, main
+from laya_mcp.mcp.impl import _uvicorn_stderr_log_config, create_mcp_server
+from laya_mcp.routing.api import ContextHints
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "routing.yaml"
 
@@ -103,7 +100,7 @@ async def test_engine_client_decide_without_model_and_non_dict_payload() -> None
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         http_client=external_http,
     )
@@ -159,7 +156,7 @@ async def test_route_request_escalates_on_malformed_engine_answers(
         return httpx.Response(200, json=bad_body)
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -198,7 +195,7 @@ async def test_route_request_handles_act_probability_missing_confidence_context_
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -242,15 +239,15 @@ async def test_router_from_url_and_route_request_live_use_context_manager(
             },
         )
 
-    original_init = DecisionEngineClient.__init__
+    original_init = HttpDecisionEngine.__init__
 
-    def patched_init(self: DecisionEngineClient, *args: Any, **kwargs: Any) -> None:
+    def patched_init(self: HttpDecisionEngine, *args: Any, **kwargs: Any) -> None:
         kwargs["transport"] = httpx.MockTransport(handler)
         original_init(self, *args, **kwargs)
 
-    monkeypatch.setattr(DecisionEngineClient, "__init__", patched_init)
+    monkeypatch.setattr(HttpDecisionEngine, "__init__", patched_init)
 
-    async with LayaRouter.from_url(
+    async with build_router(
         engine_url="http://mock-laya:8000",
         config_path=CONFIG_PATH,
     ) as router:
@@ -305,9 +302,7 @@ def test_server_main_dispatches_stdio_http_and_rejects_invalid_transport(
             stdio_calls.append(transport)
 
     monkeypatch.setenv("MCP_TRANSPORT", "stdio")
-    monkeypatch.setattr(
-        "laya_mcp.server.create_mcp_server", lambda router, skills=None: FakeServer()
-    )
+    monkeypatch.setattr("laya_mcp.app.create_mcp_server", lambda router, skills=None: FakeServer())
     main()
     assert stdio_calls == ["stdio"]
 
@@ -322,10 +317,10 @@ def test_server_main_dispatches_stdio_http_and_rejects_invalid_transport(
     monkeypatch.setenv("MCP_PORT", "8123")
     monkeypatch.setenv("MCP_API_KEY", "tok-1")
     monkeypatch.setattr(
-        "laya_mcp.server.create_http_app",
+        "laya_mcp.app.create_http_app",
         lambda router, api_key, host, skills=None: object(),
     )
-    monkeypatch.setattr("laya_mcp.server.uvicorn.run", fake_uvicorn_run)
+    monkeypatch.setattr("laya_mcp.app.uvicorn.run", fake_uvicorn_run)
     main()
     assert len(uvicorn_calls) == 1
     assert uvicorn_calls[0]["host"] == "127.0.0.1"

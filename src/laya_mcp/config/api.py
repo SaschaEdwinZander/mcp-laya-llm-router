@@ -1,15 +1,14 @@
-"""YAML Routing Policy configuration schema and loader."""
+"""Routing configuration schema models and ConfigLoaderApi contract."""
 
 from __future__ import annotations
 
-import os
+from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Literal
 
-import yaml
 from pydantic import BaseModel, Field, model_validator
 
-from laya_mcp.models import BudgetBias, EffortLevel, ModelTier
+from laya_mcp.routing.api import BudgetBias, EffortLevel, ModelTier
 
 REQUIRED_SIGNALS = ("complexity", "reasoning_depth", "failure_risk", "ambiguity")
 
@@ -117,24 +116,9 @@ class RoutingConfig(BaseModel):
         return self
 
 
-def resolve_config_path(path: str | Path | None = None) -> Path:
-    """Resolve routing.yaml path from explicit argument, env var, or defaults."""
-    if path is not None:
-        return Path(path)
-    env_path = os.environ.get("ROUTING_CONFIG_PATH")
-    if env_path:
-        return Path(env_path)
-    local_default = Path("config/routing.yaml")
-    if local_default.is_file():
-        return local_default
-    return Path("/config/routing.yaml")
+class ConfigLoaderApi(ABC):
+    """Abstract contract for loading a validated RoutingConfig."""
 
-
-def load_routing_config(path: str | Path | None = None) -> RoutingConfig:
-    """Load and validate the YAML routing configuration."""
-    resolved = resolve_config_path(path)
-    with resolved.open("r", encoding="utf-8") as fh:
-        raw = yaml.safe_load(fh)
-    if not isinstance(raw, dict):
-        raise ValueError(f"Routing config at {resolved} must be a YAML mapping")
-    return RoutingConfig.model_validate(raw)
+    @abstractmethod
+    def load(self, path: str | Path | None = None) -> RoutingConfig:
+        """Load and validate RoutingConfig from the configured source."""

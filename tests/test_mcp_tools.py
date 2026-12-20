@@ -14,10 +14,10 @@ import httpx
 import pytest
 from mcp.types import CallToolResult, TextContent
 
-from laya_mcp.config import load_routing_config
-from laya_mcp.engine_client import DecisionEngineClient
-from laya_mcp.router import LayaRouter
-from laya_mcp.server import create_mcp_server
+from laya_mcp.config.impl import load_routing_config
+from laya_mcp.engine.impl import HttpDecisionEngine
+from laya_mcp.mcp.impl import create_mcp_server
+from laya_mcp.routing.impl import LayaRouter
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "routing.yaml"
 
@@ -37,7 +37,7 @@ async def test_get_routing_config_exposes_policy_signals_and_profiles() -> None:
         raise AssertionError(f"Unexpected HTTP call: {request.method} {request.url}")
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -99,7 +99,7 @@ async def test_laya_health_reports_ready_engine_and_latency() -> None:
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -122,7 +122,7 @@ async def test_laya_health_reports_unready_when_engine_unreachable() -> None:
         raise httpx.ConnectError("Connection refused", request=request)
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -165,7 +165,7 @@ async def test_laya_decide_proxies_raw_typed_questions_in_single_pass() -> None:
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -243,7 +243,7 @@ async def test_route_request_trivial_task_single_pass_no_catalog() -> None:
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -291,7 +291,7 @@ async def test_route_request_resolves_caller_catalog_profile_and_missing_tier() 
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -361,7 +361,7 @@ async def test_route_request_budget_bias_and_context_hints_shift_decision() -> N
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -422,7 +422,7 @@ async def test_route_request_critical_failure_risk_forces_frontier_and_high_effo
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -461,7 +461,7 @@ async def test_route_request_truncates_long_prompt_head_and_tail_and_boosts_poli
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -512,7 +512,7 @@ async def test_route_request_low_confidence_escalation_upgrades_and_logs_json_to
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -553,7 +553,7 @@ async def test_route_request_engine_failure_escalation_returns_failsafe_and_logs
         raise httpx.ReadTimeout("Engine timed out", request=request)
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )
@@ -603,7 +603,7 @@ async def test_route_request_low_confidence_escalation_clamps_at_frontier_max() 
         )
 
     config = load_routing_config(CONFIG_PATH)
-    client = DecisionEngineClient(
+    client = HttpDecisionEngine(
         base_url="http://mock-laya:8000",
         transport=httpx.MockTransport(handler),
     )

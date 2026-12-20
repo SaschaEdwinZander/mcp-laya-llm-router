@@ -38,7 +38,7 @@ dev = [
 ]
 
 [project.scripts]
-laya-mcp = "laya_mcp.server:main"
+laya-mcp = "laya_mcp.app:main"
 
 [project.urls]
 Homepage = "https://github.com/SaschaEdwinZander/mcp-laya-llm-router"
